@@ -424,16 +424,35 @@ function fmtPrice(n, decimals = 6) {
 function parseNum(id) {
   const el = document.getElementById(id);
   if (!el) return 0;
-  const raw = String(el.value).replace(/,/g, '');
-  return parseFloat(raw) || 0;
+  const raw = String(el.value).replace(/,/g, '').trim();
+  if (raw === '' || raw === '-' || raw === '.') return 0;
+  const n = parseFloat(raw);
+  if (!isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+function validateAndStyle(el) {
+  if (!el) return;
+  const raw = String(el.value).replace(/,/g, '').trim();
+  const isEmpty = raw === '';
+  const n = parseFloat(raw);
+  const invalid = !isEmpty && (!isFinite(n) || n < 0);
+  el.style.borderColor = invalid ? '#f85149' : '';
+  el.style.boxShadow = invalid ? '0 0 0 3px rgba(248,81,73,0.15)' : '';
+  if (invalid) {
+    el.setAttribute('title', 'Enter a non-negative number');
+  } else {
+    el.removeAttribute('title');
+  }
+  return !invalid;
 }
 
 function formatInputWithCommas(el) {
   if (!el) return;
-  const raw = String(el.value).replace(/,/g, '');
+  const raw = String(el.value).replace(/,/g, '').trim();
   if (raw === '' || raw === '-' || raw === '.') return;
   const n = parseFloat(raw);
-  if (!isFinite(n)) return;
+  if (!isFinite(n) || n < 0) return;
   // Preserve decimals if present
   const parts = raw.split('.');
   const intPart = Math.floor(Math.abs(n)).toLocaleString(undefined);
@@ -560,24 +579,18 @@ document.querySelectorAll('.tab').forEach(tab => {
 
 ['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr','memeHoldings','memeDream','customPrice','customSupply'].forEach(id => {
   const el = document.getElementById(id);
-  if (el) el.addEventListener('input', updateAll);
+  if (el) {
+    el.addEventListener('input', () => {
+      validateAndStyle(el);
+      updateAll();
+    });
+    el.addEventListener('blur', () => {
+      validateAndStyle(el);
+      if (el.dataset.format) formatInputWithCommas(el);
+    });
+  }
 });
 document.getElementById('memeToken').addEventListener('change', updateAll);
-
-// Format inputs with commas
-document.querySelectorAll('[data-format]').forEach(el => {
-  el.addEventListener('blur', () => formatInputWithCommas(el));
-  el.addEventListener('input', () => {
-    // Reformat large integer-like values on the fly
-    const raw = el.value.replace(/,/g, '');
-    if (/^\d+$/.test(raw) && raw.length > 3) {
-      const pos = el.selectionStart;
-      formatInputWithCommas(el);
-      // Rough caret restore
-      try { el.setSelectionRange(pos, pos); } catch(e) {}
-    }
-  });
-});
 
 loadPrices();
 setInterval(loadPrices, 60000);

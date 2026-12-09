@@ -401,10 +401,10 @@ async function loadPrices() {
     const data = await res.json();
     prices.skr = data.skrPrice || 0;
     prices.sol = data.solPrice || data.usdPrice || 0;
-    document.getElementById('skrPrice').textContent = '$' + prices.skr.toFixed(6);
-    document.getElementById('solPrice').textContent = '$' + prices.sol.toFixed(2);
-    document.getElementById('heroSkr').textContent = '$' + prices.skr.toFixed(6);
-    document.getElementById('heroSol').textContent = '$' + prices.sol.toFixed(2);
+    document.getElementById('skrPrice').textContent = fmtPrice(prices.skr, 6);
+    document.getElementById('solPrice').textContent = fmtPrice(prices.sol, 2);
+    document.getElementById('heroSkr').textContent = fmtPrice(prices.skr, 6);
+    document.getElementById('heroSol').textContent = fmtPrice(prices.sol, 2);
     updateAll();
   } catch (e) {
     document.getElementById('skrPrice').textContent = 'Error';
@@ -414,10 +414,20 @@ async function loadPrices() {
 }
 
 function fmtUsd(n) {
+  if (!isFinite(n)) return '—';
   return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+function fmtPrice(n, decimals = 6) {
+  if (!isFinite(n) || n === 0) return '—';
+  return '$' + n.toLocaleString(undefined, { minimumFractionDigits: Math.min(2, decimals), maximumFractionDigits: decimals });
+}
 function fmtNum(n, decimals = 4) {
+  if (!isFinite(n)) return '—';
   return n.toLocaleString(undefined, { maximumFractionDigits: decimals });
+}
+function fmtMcap(n) {
+  if (!isFinite(n) || n === 0) return '—';
+  return '$' + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
 function updatePortfolio() {
@@ -487,8 +497,8 @@ function updateMeme() {
 
   const currentMcap = price * supply;
 
-  document.getElementById('memePrice').textContent = price > 0 ? ('$' + price.toFixed(decimals)) : '—';
-  document.getElementById('memeMcap').textContent = currentMcap > 0 ? fmtUsd(currentMcap) : '—';
+  document.getElementById('memePrice').textContent = price > 0 ? fmtPrice(price, decimals) : '—';
+  document.getElementById('memeMcap').textContent = currentMcap > 0 ? fmtMcap(currentMcap) : '—';
 
   if (dreamMcap > 0 && supply > 0 && price > 0) {
     const dreamPrice = dreamMcap / supply;
@@ -497,8 +507,8 @@ function updateMeme() {
     const dreamValue = holdings * dreamPrice;
     const profit = dreamValue - currentValue;
 
-    document.getElementById('memeDreamPrice').textContent = '$' + dreamPrice.toFixed(decimals);
-    document.getElementById('memeMult').textContent = mult.toFixed(1) + 'x';
+    document.getElementById('memeDreamPrice').textContent = fmtPrice(dreamPrice, decimals);
+    document.getElementById('memeMult').textContent = mult.toLocaleString(undefined, { maximumFractionDigits: 1 }) + 'x';
     document.getElementById('memeProfit').textContent = holdings > 0 ? fmtUsd(profit) : 'Enter holdings';
 
     let realism = '';

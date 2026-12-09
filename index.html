@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolSKR — SKR & SOL Tools</title>
+<meta name="description" content="Live SKR and SOL prices plus simple calculators. Not financial advice.">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --green-dim: #238636;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+  header h1 span { color: var(--green); }
+  .prices {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .price-item { text-align: right; }
+  .price-item strong { display: block; font-size: 1.05rem; }
+  .price-item .change { font-size: 0.8rem; }
+  .up { color: var(--green); }
+  .down { color: #f85149; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  .tab.active { background: var(--green-dim); border-color: var(--green); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+
+  label { display: block; margin: 0.75rem 0 0.35rem; font-size: 0.9rem; color: var(--muted); }
+  input {
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+
+  .results {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+  }
+  .result-row strong { color: var(--green); }
+
+  .disclaimer {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0d1117;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sol<span>SKR</span></h1>
+  <div class="prices" id="priceBar">
+    <div class="price-item">SKR<br><strong id="skrPrice">—</strong></div>
+    <div class="price-item">SOL<br><strong id="solPrice">—</strong></div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="portfolio">Portfolio</button>
+    <button class="tab" data-tab="skr-stake">SKR Staking</button>
+    <button class="tab" data-tab="sol-stake">SOL Staking</button>
+    <button class="tab" data-tab="convert">Convert</button>
+  </div>
+
+  <!-- Portfolio -->
+  <div class="panel active" id="portfolio">
+    <div class="card">
+      <h2>Portfolio Value</h2>
+      <label>SKR amount</label>
+      <input type="number" id="portSkr" placeholder="0" min="0" step="any" value="0">
+      <label>SOL amount</label>
+      <input type="number" id="portSol" placeholder="0" min="0" step="any" value="0">
+      <div class="results" id="portResults">
+        <div class="result-row"><span>SKR value</span><strong id="portSkrVal">$0.00</strong></div>
+        <div class="result-row"><span>SOL value</span><strong id="portSolVal">$0.00</strong></div>
+        <div class="result-row"><span>Total</span><strong id="portTotal">$0.00</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKR Staking -->
+  <div class="panel" id="skr-stake">
+    <div class="card">
+      <h2>SKR Staking Calculator</h2>
+      <label>SKR amount</label>
+      <input type="number" id="skrAmt" placeholder="1000" min="0" step="any" value="1000">
+      <label>APY % (editable)</label>
+      <input type="number" id="skrApy" placeholder="16.4" min="0" step="0.1" value="16.4">
+      <label>Days</label>
+      <input type="number" id="skrDays" placeholder="365" min="1" step="1" value="365">
+      <div class="results">
+        <div class="result-row"><span>Estimated rewards</span><strong id="skrRewards">—</strong></div>
+        <div class="result-row"><span>Final amount</span><strong id="skrFinal">—</strong></div>
+        <div class="result-row"><span>Rewards value (USD)</span><strong id="skrRewardsUsd">—</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOL Staking -->
+  <div class="panel" id="sol-stake">
+    <div class="card">
+      <h2>SOL Staking Calculator</h2>
+      <label>SOL amount</label>
+      <input type="number" id="solAmt" placeholder="10" min="0" step="any" value="10">
+      <label>APY % (editable)</label>
+      <input type="number" id="solApy" placeholder="5.0" min="0" step="0.1" value="5.0">
+      <label>Days</label>
+      <input type="number" id="solDays" placeholder="365" min="1" step="1" value="365">
+      <div class="results">
+        <div class="result-row"><span>Estimated rewards</span><strong id="solRewards">—</strong></div>
+        <div class="result-row"><span>Final amount</span><strong id="solFinal">—</strong></div>
+        <div class="result-row"><span>Rewards value (USD)</span><strong id="solRewardsUsd">—</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Convert -->
+  <div class="panel" id="convert">
+    <div class="card">
+      <h2>SKR ↔ SOL Converter</h2>
+      <label>SKR amount</label>
+      <input type="number" id="convSkr" placeholder="1000" min="0" step="any" value="1000">
+      <div class="results">
+        <div class="result-row"><span>Equivalent SOL</span><strong id="convSol">—</strong></div>
+        <div class="result-row"><span>USD value</span><strong id="convUsd">—</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Not financial advice.</strong> Prices and rates are approximate and change. Calculations are simple interest estimates based on the APY you enter. SKR default APY is based on public Solana Mobile figures (~16.4% as of late 2026). SOL default is a typical native staking rate (~5%). Always verify on-chain or with official sources. This tool does not connect wallets, hold funds, or execute transactions.
+  </div>
+</main>
+
+<footer>
+  solskr.io · SKR & SOL tools · Data from public APIs
+</footer>
+
+<script>
+const PRICE_URL = 'https://seekertracker.com/api/price';
+let prices = { skr: 0, sol: 0 };
+
+async function loadPrices() {
+  try {
+    const res = await fetch(PRICE_URL);
+    const data = await res.json();
+    prices.skr = data.skrPrice || 0;
+    prices.sol = data.solPrice || data.usdPrice || 0;
+    document.getElementById('skrPrice').textContent = '$' + prices.skr.toFixed(6);
+    document.getElementById('solPrice').textContent = '$' + prices.sol.toFixed(2);
+    updateAll();
+  } catch (e) {
+    document.getElementById('skrPrice').textContent = 'Error';
+    document.getElementById('solPrice').textContent = 'Error';
+    console.error(e);
+  }
+}
+
+function fmtUsd(n) {
+  return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtNum(n, decimals = 4) {
+  return n.toLocaleString(undefined, { maximumFractionDigits: decimals });
+}
+
+function updatePortfolio() {
+  const skr = parseFloat(document.getElementById('portSkr').value) || 0;
+  const sol = parseFloat(document.getElementById('portSol').value) || 0;
+  const skrVal = skr * prices.skr;
+  const solVal = sol * prices.sol;
+  document.getElementById('portSkrVal').textContent = fmtUsd(skrVal);
+  document.getElementById('portSolVal').textContent = fmtUsd(solVal);
+  document.getElementById('portTotal').textContent = fmtUsd(skrVal + solVal);
+}
+
+function calcRewards(amount, apy, days) {
+  const years = days / 365;
+  return amount * (apy / 100) * years;
+}
+
+function updateSkrStake() {
+  const amt = parseFloat(document.getElementById('skrAmt').value) || 0;
+  const apy = parseFloat(document.getElementById('skrApy').value) || 0;
+  const days = parseFloat(document.getElementById('skrDays').value) || 0;
+  const rewards = calcRewards(amt, apy, days);
+  document.getElementById('skrRewards').textContent = fmtNum(rewards) + ' SKR';
+  document.getElementById('skrFinal').textContent = fmtNum(amt + rewards) + ' SKR';
+  document.getElementById('skrRewardsUsd').textContent = fmtUsd(rewards * prices.skr);
+}
+
+function updateSolStake() {
+  const amt = parseFloat(document.getElementById('solAmt').value) || 0;
+  const apy = parseFloat(document.getElementById('solApy').value) || 0;
+  const days = parseFloat(document.getElementById('solDays').value) || 0;
+  const rewards = calcRewards(amt, apy, days);
+  document.getElementById('solRewards').textContent = fmtNum(rewards, 6) + ' SOL';
+  document.getElementById('solFinal').textContent = fmtNum(amt + rewards, 6) + ' SOL';
+  document.getElementById('solRewardsUsd').textContent = fmtUsd(rewards * prices.sol);
+}
+
+function updateConvert() {
+  const skr = parseFloat(document.getElementById('convSkr').value) || 0;
+  const usd = skr * prices.skr;
+  const solEq = prices.sol > 0 ? usd / prices.sol : 0;
+  document.getElementById('convSol').textContent = fmtNum(solEq, 6) + ' SOL';
+  document.getElementById('convUsd').textContent = fmtUsd(usd);
+}
+
+function updateAll() {
+  updatePortfolio();
+  updateSkrStake();
+  updateSolStake();
+  updateConvert();
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Inputs
+['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateAll);
+});
+
+loadPrices();
+setInterval(loadPrices, 60000); // refresh every minute
+</script>
+</body>
+</html>

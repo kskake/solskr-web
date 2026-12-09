@@ -207,6 +207,8 @@
   }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  .custom-fields { display: none; margin-top: 1rem; }
+  .custom-fields.show { display: block; }
 </style>
 </head>
 <body>
@@ -329,18 +331,35 @@
   <div class="panel" id="meme">
     <div class="card">
       <h2>Meme → Dream</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-top:-0.5rem; margin-bottom:1rem;">See what a dream market cap would mean for price and profit. Supplies are approximate.</p>
+      <p style="color:var(--muted); font-size:0.9rem; margin-top:-0.5rem; margin-bottom:1rem;">See what a dream market cap would mean for price and profit. Supplies are approximate for SKR/SOL; custom tokens use your inputs.</p>
       <div class="form-grid">
         <div>
           <label>Token</label>
           <select id="memeToken">
             <option value="skr">SKR</option>
             <option value="sol">SOL</option>
+            <option value="custom">Custom token</option>
           </select>
         </div>
         <div>
           <label>Your holdings (optional)</label>
           <input type="number" id="memeHoldings" placeholder="0" min="0" step="any" value="0">
+        </div>
+      </div>
+      <div id="customFields" class="custom-fields">
+        <div class="form-grid">
+          <div>
+            <label>Token name / symbol</label>
+            <input type="text" id="customName" placeholder="e.g. MYTOKEN">
+          </div>
+          <div>
+            <label>Current price (USD)</label>
+            <input type="number" id="customPrice" placeholder="0.001" min="0" step="any" value="0">
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <label>Circulating supply</label>
+          <input type="number" id="customSupply" placeholder="1000000000" min="0" step="any" value="1000000000">
         </div>
       </div>
       <div style="margin-top:1rem;">
@@ -359,7 +378,7 @@
   </div>
 
   <div class="disclaimer">
-    <strong>Not financial advice.</strong> Prices and rates are approximate and change. Market caps use rough circulating supply estimates. Calculations are simple estimates. Always verify on-chain or with official sources. This tool does not connect wallets, hold funds, or execute transactions.
+    <strong>Not financial advice.</strong> Prices and rates are approximate and change. Market caps for SKR/SOL use rough circulating supply estimates. Custom tokens use the values you enter. Calculations are simple estimates. Always verify on-chain or with official sources. This tool does not connect wallets, hold funds, or execute transactions.
   </div>
 </main>
 
@@ -446,13 +465,29 @@ function updateConvert() {
 
 function updateMeme() {
   const token = document.getElementById('memeToken').value;
+  const customFields = document.getElementById('customFields');
+  customFields.classList.toggle('show', token === 'custom');
+
   const holdings = parseFloat(document.getElementById('memeHoldings').value) || 0;
   const dreamMcap = parseFloat(document.getElementById('memeDream').value) || 0;
-  const price = prices[token] || 0;
-  const supply = SUPPLIES[token] || 0;
+
+  let price = 0;
+  let supply = 0;
+  let decimals = 6;
+
+  if (token === 'custom') {
+    price = parseFloat(document.getElementById('customPrice').value) || 0;
+    supply = parseFloat(document.getElementById('customSupply').value) || 0;
+    decimals = price < 0.01 ? 6 : 2;
+  } else {
+    price = prices[token] || 0;
+    supply = SUPPLIES[token] || 0;
+    decimals = token === 'skr' ? 6 : 2;
+  }
+
   const currentMcap = price * supply;
 
-  document.getElementById('memePrice').textContent = price > 0 ? ('$' + price.toFixed(token === 'skr' ? 6 : 2)) : '—';
+  document.getElementById('memePrice').textContent = price > 0 ? ('$' + price.toFixed(decimals)) : '—';
   document.getElementById('memeMcap').textContent = currentMcap > 0 ? fmtUsd(currentMcap) : '—';
 
   if (dreamMcap > 0 && supply > 0 && price > 0) {
@@ -462,7 +497,7 @@ function updateMeme() {
     const dreamValue = holdings * dreamPrice;
     const profit = dreamValue - currentValue;
 
-    document.getElementById('memeDreamPrice').textContent = '$' + dreamPrice.toFixed(token === 'skr' ? 6 : 2);
+    document.getElementById('memeDreamPrice').textContent = '$' + dreamPrice.toFixed(decimals);
     document.getElementById('memeMult').textContent = mult.toFixed(1) + 'x';
     document.getElementById('memeProfit').textContent = holdings > 0 ? fmtUsd(profit) : 'Enter holdings';
 
@@ -498,8 +533,9 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
-['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr','memeHoldings','memeDream'].forEach(id => {
-  document.getElementById(id).addEventListener('input', updateAll);
+['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr','memeHoldings','memeDream','customPrice','customSupply'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateAll);
 });
 document.getElementById('memeToken').addEventListener('change', updateAll);
 

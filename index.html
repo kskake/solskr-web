@@ -251,11 +251,11 @@
       <div class="form-grid">
         <div>
           <label>SKR amount</label>
-          <input type="number" id="portSkr" placeholder="0" min="0" step="any" value="0">
+          <input type="text" inputmode="decimal" id="portSkr" placeholder="0" value="0" data-format="number">
         </div>
         <div>
           <label>SOL amount</label>
-          <input type="number" id="portSol" placeholder="0" min="0" step="any" value="0">
+          <input type="text" inputmode="decimal" id="portSol" placeholder="0" value="0" data-format="number">
         </div>
       </div>
       <div class="results">
@@ -272,7 +272,7 @@
       <div class="form-grid">
         <div>
           <label>SKR amount</label>
-          <input type="number" id="skrAmt" placeholder="1000" min="0" step="any" value="1000">
+          <input type="text" inputmode="decimal" id="skrAmt" placeholder="1,000" value="1,000" data-format="number">
         </div>
         <div>
           <label>APY % (editable)</label>
@@ -297,7 +297,7 @@
       <div class="form-grid">
         <div>
           <label>SOL amount</label>
-          <input type="number" id="solAmt" placeholder="10" min="0" step="any" value="10">
+          <input type="text" inputmode="decimal" id="solAmt" placeholder="10" value="10" data-format="number">
         </div>
         <div>
           <label>APY % (editable)</label>
@@ -320,7 +320,7 @@
     <div class="card">
       <h2>SKR ↔ SOL Converter</h2>
       <label>SKR amount</label>
-      <input type="number" id="convSkr" placeholder="1000" min="0" step="any" value="1000">
+      <input type="text" inputmode="decimal" id="convSkr" placeholder="1,000" value="1,000" data-format="number">
       <div class="results">
         <div class="result-row"><span>Equivalent SOL</span><strong id="convSol">—</strong></div>
         <div class="result-row"><span>USD value</span><strong id="convUsd">—</strong></div>
@@ -343,7 +343,7 @@
         </div>
         <div>
           <label>Your holdings (optional)</label>
-          <input type="number" id="memeHoldings" placeholder="0" min="0" step="any" value="0">
+          <input type="text" inputmode="decimal" id="memeHoldings" placeholder="0" value="0" data-format="number">
         </div>
       </div>
       <div id="customFields" class="custom-fields">
@@ -354,17 +354,17 @@
           </div>
           <div>
             <label>Current price (USD)</label>
-            <input type="number" id="customPrice" placeholder="0.001" min="0" step="any" value="0">
+            <input type="text" inputmode="decimal" id="customPrice" placeholder="0.001" value="0" data-format="price">
           </div>
         </div>
         <div style="margin-top:1rem;">
           <label>Circulating supply</label>
-          <input type="number" id="customSupply" placeholder="1000000000" min="0" step="any" value="1000000000">
+          <input type="text" inputmode="decimal" id="customSupply" placeholder="1,000,000,000" value="1,000,000,000" data-format="number">
         </div>
       </div>
       <div style="margin-top:1rem;">
         <label>Dream market cap (USD)</label>
-        <input type="number" id="memeDream" placeholder="1000000000" min="0" step="any" value="1000000000">
+        <input type="text" inputmode="decimal" id="memeDream" placeholder="1,000,000,000" value="1,000,000,000" data-format="number">
       </div>
       <div class="results">
         <div class="result-row"><span>Current price</span><strong id="memePrice">—</strong></div>
@@ -421,9 +421,24 @@ function fmtPrice(n, decimals = 6) {
   if (!isFinite(n) || n === 0) return '—';
   return '$' + n.toLocaleString(undefined, { minimumFractionDigits: Math.min(2, decimals), maximumFractionDigits: decimals });
 }
-function fmtNum(n, decimals = 4) {
-  if (!isFinite(n)) return '—';
-  return n.toLocaleString(undefined, { maximumFractionDigits: decimals });
+function parseNum(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  const raw = String(el.value).replace(/,/g, '');
+  return parseFloat(raw) || 0;
+}
+
+function formatInputWithCommas(el) {
+  if (!el) return;
+  const raw = String(el.value).replace(/,/g, '');
+  if (raw === '' || raw === '-' || raw === '.') return;
+  const n = parseFloat(raw);
+  if (!isFinite(n)) return;
+  // Preserve decimals if present
+  const parts = raw.split('.');
+  const intPart = Math.floor(Math.abs(n)).toLocaleString(undefined);
+  const sign = n < 0 ? '-' : '';
+  el.value = sign + intPart + (parts.length > 1 ? '.' + parts[1] : '');
 }
 function fmtMcap(n) {
   if (!isFinite(n) || n === 0) return '—';
@@ -431,8 +446,8 @@ function fmtMcap(n) {
 }
 
 function updatePortfolio() {
-  const skr = parseFloat(document.getElementById('portSkr').value) || 0;
-  const sol = parseFloat(document.getElementById('portSol').value) || 0;
+  const skr = parseNum('portSkr');
+  const sol = parseNum('portSol');
   const skrVal = skr * prices.skr;
   const solVal = sol * prices.sol;
   document.getElementById('portSkrVal').textContent = fmtUsd(skrVal);
@@ -446,7 +461,7 @@ function calcRewards(amount, apy, days) {
 }
 
 function updateSkrStake() {
-  const amt = parseFloat(document.getElementById('skrAmt').value) || 0;
+  const amt = parseNum('skrAmt');
   const apy = parseFloat(document.getElementById('skrApy').value) || 0;
   const days = parseFloat(document.getElementById('skrDays').value) || 0;
   const rewards = calcRewards(amt, apy, days);
@@ -456,7 +471,7 @@ function updateSkrStake() {
 }
 
 function updateSolStake() {
-  const amt = parseFloat(document.getElementById('solAmt').value) || 0;
+  const amt = parseNum('solAmt');
   const apy = parseFloat(document.getElementById('solApy').value) || 0;
   const days = parseFloat(document.getElementById('solDays').value) || 0;
   const rewards = calcRewards(amt, apy, days);
@@ -466,7 +481,7 @@ function updateSolStake() {
 }
 
 function updateConvert() {
-  const skr = parseFloat(document.getElementById('convSkr').value) || 0;
+  const skr = parseNum('convSkr');
   const usd = skr * prices.skr;
   const solEq = prices.sol > 0 ? usd / prices.sol : 0;
   document.getElementById('convSol').textContent = fmtNum(solEq, 6) + ' SOL';
@@ -478,16 +493,16 @@ function updateMeme() {
   const customFields = document.getElementById('customFields');
   customFields.classList.toggle('show', token === 'custom');
 
-  const holdings = parseFloat(document.getElementById('memeHoldings').value) || 0;
-  const dreamMcap = parseFloat(document.getElementById('memeDream').value) || 0;
+  const holdings = parseNum('memeHoldings');
+  const dreamMcap = parseNum('memeDream');
 
   let price = 0;
   let supply = 0;
   let decimals = 6;
 
   if (token === 'custom') {
-    price = parseFloat(document.getElementById('customPrice').value) || 0;
-    supply = parseFloat(document.getElementById('customSupply').value) || 0;
+    price = parseNum('customPrice');
+    supply = parseNum('customSupply');
     decimals = price < 0.01 ? 6 : 2;
   } else {
     price = prices[token] || 0;
@@ -548,6 +563,21 @@ document.querySelectorAll('.tab').forEach(tab => {
   if (el) el.addEventListener('input', updateAll);
 });
 document.getElementById('memeToken').addEventListener('change', updateAll);
+
+// Format inputs with commas
+document.querySelectorAll('[data-format]').forEach(el => {
+  el.addEventListener('blur', () => formatInputWithCommas(el));
+  el.addEventListener('input', () => {
+    // Reformat large integer-like values on the fly
+    const raw = el.value.replace(/,/g, '');
+    if (/^\d+$/.test(raw) && raw.length > 3) {
+      const pos = el.selectionStart;
+      formatInputWithCommas(el);
+      // Rough caret restore
+      try { el.setSelectionRange(pos, pos); } catch(e) {}
+    }
+  });
+});
 
 loadPrices();
 setInterval(loadPrices, 60000);

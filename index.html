@@ -220,6 +220,7 @@
   <div class="price-pills">
     <div class="pill"><span class="label">SKR</span> <strong id="skrPrice">—</strong></div>
     <div class="pill"><span class="label">SOL</span> <strong id="solPrice">—</strong></div>
+    <div class="pill" id="lastUpdated" style="font-size:0.75rem; color:var(--muted);">—</div>
   </div>
 </header>
 
@@ -228,12 +229,12 @@
     <div class="big-price">
       <div class="sym">SKR</div>
       <div class="val" id="heroSkr">—</div>
-      <div class="sub">Solana Mobile ecosystem token</div>
+      <div class="sub">Solana Mobile ecosystem token · supply approx.</div>
     </div>
     <div class="big-price">
       <div class="sym">SOL</div>
       <div class="val" id="heroSol">—</div>
-      <div class="sub">Native Solana</div>
+      <div class="sub">Native Solana · supply approx.</div>
     </div>
   </div>
 
@@ -372,6 +373,7 @@
         <div class="result-row"><span>Dream price</span><strong id="memeDreamPrice">—</strong></div>
         <div class="result-row"><span>Multiplier</span><strong id="memeMult">—</strong></div>
         <div class="result-row"><span>Potential profit</span><strong id="memeProfit">—</strong></div>
+        <div class="result-row"><span>Capital required (approx.)</span><strong id="memeCapital">—</strong></div>
         <div class="result-row"><span>Realism</span><strong id="memeRealism" style="text-align:right; max-width:60%;">—</strong></div>
       </div>
     </div>
@@ -398,6 +400,7 @@ const SUPPLIES = {
 async function loadPrices() {
   try {
     const res = await fetch(PRICE_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     prices.skr = data.skrPrice || 0;
     prices.sol = data.solPrice || data.usdPrice || 0;
@@ -405,10 +408,17 @@ async function loadPrices() {
     document.getElementById('solPrice').textContent = fmtPrice(prices.sol, 2);
     document.getElementById('heroSkr').textContent = fmtPrice(prices.skr, 6);
     document.getElementById('heroSol').textContent = fmtPrice(prices.sol, 2);
+    const now = new Date();
+    document.getElementById('lastUpdated').textContent = 'Updated ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
     updateAll();
   } catch (e) {
     document.getElementById('skrPrice').textContent = 'Error';
     document.getElementById('solPrice').textContent = 'Error';
+    document.getElementById('lastUpdated').innerHTML = 'Price error · <a href="#" id="retryPrices" style="color:var(--accent);">Retry</a>';
+    document.getElementById('retryPrices')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      loadPrices();
+    });
     console.error(e);
   }
 }
@@ -453,7 +463,6 @@ function formatInputWithCommas(el) {
   if (raw === '' || raw === '-' || raw === '.') return;
   const n = parseFloat(raw);
   if (!isFinite(n) || n < 0) return;
-  // Preserve decimals if present
   const parts = raw.split('.');
   const intPart = Math.floor(Math.abs(n)).toLocaleString(undefined);
   const sign = n < 0 ? '-' : '';
@@ -544,6 +553,8 @@ function updateMeme() {
     document.getElementById('memeDreamPrice').textContent = fmtPrice(dreamPrice, decimals);
     document.getElementById('memeMult').textContent = mult.toLocaleString(undefined, { maximumFractionDigits: 1 }) + 'x';
     document.getElementById('memeProfit').textContent = holdings > 0 ? fmtUsd(profit) : 'Enter holdings';
+    const capitalRequired = dreamMcap - currentMcap;
+    document.getElementById('memeCapital').textContent = capitalRequired > 0 ? fmtMcap(capitalRequired) : 'Already above';
 
     let realism = '';
     if (mult < 2) realism = 'Modest move';
@@ -556,8 +567,30 @@ function updateMeme() {
     document.getElementById('memeDreamPrice').textContent = '—';
     document.getElementById('memeMult').textContent = '—';
     document.getElementById('memeProfit').textContent = '—';
+    document.getElementById('memeCapital').textContent = '—';
     document.getElementById('memeRealism').textContent = '—';
   }
+}
+
+function saveInputs() {
+  const data = {};
+  ['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr','memeHoldings','memeDream','customPrice','customSupply','customName','memeToken'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+  try { localStorage.setItem('solskr-inputs', JSON.stringify(data)); } catch(e) {}
+}
+
+function loadInputs() {
+  try {
+    const raw = localStorage.getItem('solskr-inputs');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    Object.entries(data).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el && val != null) el.value = val;
+    });
+  } catch(e) {}
 }
 
 function updateAll() {
@@ -566,6 +599,7 @@ function updateAll() {
   updateSolStake();
   updateConvert();
   updateMeme();
+  saveInputs();
 }
 
 document.querySelectorAll('.tab').forEach(tab => {
@@ -592,6 +626,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 });
 document.getElementById('memeToken').addEventListener('change', updateAll);
 
+loadInputs();
 loadPrices();
 setInterval(loadPrices, 60000);
 </script>

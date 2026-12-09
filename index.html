@@ -412,28 +412,47 @@ const SUPPLIES = {
 };
 
 async function loadPrices() {
-  try {
-    const res = await fetch(PRICE_URL);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    prices.skr = data.skrPrice || 0;
-    prices.sol = data.solPrice || data.usdPrice || 0;
-    document.getElementById('skrPrice').textContent = fmtPrice(prices.skr, 6);
-    document.getElementById('solPrice').textContent = fmtPrice(prices.sol, 2);
-    document.getElementById('heroSkr').textContent = fmtPrice(prices.skr, 6);
-    document.getElementById('heroSol').textContent = fmtPrice(prices.sol, 2);
-    const now = new Date();
-    document.getElementById('lastUpdated').textContent = 'Updated ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-    updateAll();
-  } catch (e) {
+  const sources = [
+    PRICE_URL,
+    'https://api.dexscreener.com/latest/dex/tokens/SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
+  ];
+  let loaded = false;
+  for (const url of sources) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (url === PRICE_URL) {
+        prices.skr = data.skrPrice || 0;
+        prices.sol = data.solPrice || data.usdPrice || 0;
+      } else {
+        const pairs = data.pairs || [];
+        const skrPair = pairs.find(p => p.baseToken?.symbol === 'SKR' || p.quoteToken?.symbol === 'SKR') || pairs[0];
+        prices.skr = parseFloat(skrPair?.priceUsd) || 0;
+        const solPair = pairs.find(p => (p.baseToken?.symbol === 'SOL' || p.quoteToken?.symbol === 'SOL') && p.priceUsd);
+        if (solPair) prices.sol = parseFloat(solPair.priceUsd) || prices.sol;
+      }
+      if (prices.skr > 0 && prices.sol > 0) {
+        document.getElementById('skrPrice').textContent = fmtPrice(prices.skr, 6);
+        document.getElementById('solPrice').textContent = fmtPrice(prices.sol, 2);
+        document.getElementById('heroSkr').textContent = fmtPrice(prices.skr, 6);
+        document.getElementById('heroSol').textContent = fmtPrice(prices.sol, 2);
+        const now = new Date();
+        document.getElementById('lastUpdated').textContent = 'Updated ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        updateAll();
+        loaded = true;
+        break;
+      }
+    } catch (e) {
+      console.warn('Price source failed:', url, e);
+    }
+  }
+  if (!loaded) {
     document.getElementById('skrPrice').textContent = 'Error';
     document.getElementById('solPrice').textContent = 'Error';
     document.getElementById('lastUpdated').innerHTML = 'Price error · <a href="#" id="retryPrices" style="color:var(--accent);">Retry</a>';
-    document.getElementById('retryPrices')?.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      loadPrices();
-    });
-    console.error(e);
+    const retry = document.getElementById('retryPrices');
+    if (retry) retry.onclick = (ev) => { ev.preventDefault(); loadPrices(); };
   }
 }
 

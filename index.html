@@ -160,7 +160,7 @@
   @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
 
   label { display: block; margin-bottom: 0.35rem; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
-  input {
+  input, select {
     width: 100%;
     padding: 0.75rem 0.9rem;
     background: var(--bg2);
@@ -170,7 +170,7 @@
     font-size: 1rem;
     font-family: inherit;
   }
-  input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+  input:focus, select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
 
   .results {
     margin-top: 1.5rem;
@@ -240,6 +240,7 @@
     <button class="tab" data-tab="skr-stake">SKR Staking</button>
     <button class="tab" data-tab="sol-stake">SOL Staking</button>
     <button class="tab" data-tab="convert">Convert</button>
+    <button class="tab" data-tab="meme">Meme → Dream</button>
   </div>
 
   <div class="panel active" id="portfolio">
@@ -325,8 +326,40 @@
     </div>
   </div>
 
+  <div class="panel" id="meme">
+    <div class="card">
+      <h2>Meme → Dream</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-top:-0.5rem; margin-bottom:1rem;">See what a dream market cap would mean for price and profit. Supplies are approximate.</p>
+      <div class="form-grid">
+        <div>
+          <label>Token</label>
+          <select id="memeToken">
+            <option value="skr">SKR</option>
+            <option value="sol">SOL</option>
+          </select>
+        </div>
+        <div>
+          <label>Your holdings (optional)</label>
+          <input type="number" id="memeHoldings" placeholder="0" min="0" step="any" value="0">
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <label>Dream market cap (USD)</label>
+        <input type="number" id="memeDream" placeholder="1000000000" min="0" step="any" value="1000000000">
+      </div>
+      <div class="results">
+        <div class="result-row"><span>Current price</span><strong id="memePrice">—</strong></div>
+        <div class="result-row"><span>Est. current mcap</span><strong id="memeMcap">—</strong></div>
+        <div class="result-row"><span>Dream price</span><strong id="memeDreamPrice">—</strong></div>
+        <div class="result-row"><span>Multiplier</span><strong id="memeMult">—</strong></div>
+        <div class="result-row"><span>Potential profit</span><strong id="memeProfit">—</strong></div>
+        <div class="result-row"><span>Realism</span><strong id="memeRealism" style="text-align:right; max-width:60%;">—</strong></div>
+      </div>
+    </div>
+  </div>
+
   <div class="disclaimer">
-    <strong>Not financial advice.</strong> Prices and rates are approximate and change. Calculations are simple interest estimates based on the APY you enter. SKR default APY is based on public Solana Mobile figures (~16.4%). SOL default is a typical native staking rate (~5%). Always verify on-chain or with official sources. This tool does not connect wallets, hold funds, or execute transactions.
+    <strong>Not financial advice.</strong> Prices and rates are approximate and change. Market caps use rough circulating supply estimates. Calculations are simple estimates. Always verify on-chain or with official sources. This tool does not connect wallets, hold funds, or execute transactions.
   </div>
 </main>
 
@@ -337,6 +370,11 @@
 <script>
 const PRICE_URL = 'https://seekertracker.com/api/price';
 let prices = { skr: 0, sol: 0 };
+
+const SUPPLIES = {
+  skr: 5.0e9,
+  sol: 594e6
+};
 
 async function loadPrices() {
   try {
@@ -406,11 +444,49 @@ function updateConvert() {
   document.getElementById('convUsd').textContent = fmtUsd(usd);
 }
 
+function updateMeme() {
+  const token = document.getElementById('memeToken').value;
+  const holdings = parseFloat(document.getElementById('memeHoldings').value) || 0;
+  const dreamMcap = parseFloat(document.getElementById('memeDream').value) || 0;
+  const price = prices[token] || 0;
+  const supply = SUPPLIES[token] || 0;
+  const currentMcap = price * supply;
+
+  document.getElementById('memePrice').textContent = price > 0 ? ('$' + price.toFixed(token === 'skr' ? 6 : 2)) : '—';
+  document.getElementById('memeMcap').textContent = currentMcap > 0 ? fmtUsd(currentMcap) : '—';
+
+  if (dreamMcap > 0 && supply > 0 && price > 0) {
+    const dreamPrice = dreamMcap / supply;
+    const mult = dreamPrice / price;
+    const currentValue = holdings * price;
+    const dreamValue = holdings * dreamPrice;
+    const profit = dreamValue - currentValue;
+
+    document.getElementById('memeDreamPrice').textContent = '$' + dreamPrice.toFixed(token === 'skr' ? 6 : 2);
+    document.getElementById('memeMult').textContent = mult.toFixed(1) + 'x';
+    document.getElementById('memeProfit').textContent = holdings > 0 ? fmtUsd(profit) : 'Enter holdings';
+
+    let realism = '';
+    if (mult < 2) realism = 'Modest move';
+    else if (mult < 5) realism = 'Ambitious but possible';
+    else if (mult < 20) realism = 'High optimism';
+    else if (mult < 100) realism = 'Extreme – rare for most tokens';
+    else realism = 'Unrealistic without major new narrative + capital';
+    document.getElementById('memeRealism').textContent = realism;
+  } else {
+    document.getElementById('memeDreamPrice').textContent = '—';
+    document.getElementById('memeMult').textContent = '—';
+    document.getElementById('memeProfit').textContent = '—';
+    document.getElementById('memeRealism').textContent = '—';
+  }
+}
+
 function updateAll() {
   updatePortfolio();
   updateSkrStake();
   updateSolStake();
   updateConvert();
+  updateMeme();
 }
 
 document.querySelectorAll('.tab').forEach(tab => {
@@ -422,9 +498,10 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
-['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr'].forEach(id => {
+['portSkr','portSol','skrAmt','skrApy','skrDays','solAmt','solApy','solDays','convSkr','memeHoldings','memeDream'].forEach(id => {
   document.getElementById(id).addEventListener('input', updateAll);
 });
+document.getElementById('memeToken').addEventListener('change', updateAll);
 
 loadPrices();
 setInterval(loadPrices, 60000);

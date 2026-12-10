@@ -365,16 +365,16 @@
         <div class="form-grid">
           <div>
             <label>Token name / symbol</label>
-            <input type="text" id="customName" placeholder="e.g. MYTOKEN">
+            <input type="text" id="customName" placeholder="e.g. MYTOKEN" autocomplete="off">
           </div>
           <div>
             <label>Current price (USD)</label>
-            <input type="text" inputmode="decimal" id="customPrice" placeholder="0.001" value="0" data-format="price">
+            <input type="text" inputmode="decimal" id="customPrice" placeholder="0.001" value="0" data-format="price" autocomplete="off">
           </div>
         </div>
         <div style="margin-top:1rem;">
           <label>Circulating supply</label>
-          <input type="text" inputmode="decimal" id="customSupply" placeholder="1,000,000,000" value="1,000,000,000" data-format="number">
+          <input type="text" inputmode="decimal" id="customSupply" placeholder="1,000,000,000" value="1,000,000,000" data-format="number" autocomplete="off">
         </div>
       </div>
       <div style="margin-top:1rem;">
@@ -552,7 +552,9 @@ function updateConvert() {
 function updateMeme() {
   const token = document.getElementById('memeToken').value;
   const customFields = document.getElementById('customFields');
-  customFields.classList.toggle('show', token === 'custom');
+  if (customFields) {
+    customFields.style.display = (token === 'custom') ? 'block' : 'none';
+  }
 
   const holdings = parseNum('memeHoldings');
   const dreamMcap = parseNum('memeDream');
@@ -657,7 +659,11 @@ document.querySelectorAll('.tab').forEach(tab => {
     });
   }
 });
-document.getElementById('memeToken').addEventListener('change', updateAll);
+document.getElementById('memeToken').addEventListener('change', () => {
+  updateAll();
+});
+// Also force a refresh of custom fields visibility on load
+setTimeout(updateAll, 50);
 
 loadInputs();
 loadPrices();
